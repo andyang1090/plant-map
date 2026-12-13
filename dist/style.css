@@ -286,6 +286,8 @@ body.mobile-view-only #undo,
 body.mobile-view-only #propstoggle,
 body.mobile-view-only #proppanel,
 body.mobile-view-only #touchdock,
+body.mobile-view-only #underlaybutton,
+body.mobile-view-only #underlaypanel,
 body.mobile-view-only #import,
 body.mobile-view-only #copyobjects,
 body.mobile-view-only #pasteobjects,
@@ -311,3 +313,34 @@ body.mobile-view-only #projectcommands button:not(.projectprimary){display:none 
 #copydrawinglink.fluent-command:active{background:#e0e0e0;border-color:transparent;color:#242424}
 #copydrawinglink.fluent-command:focus-visible{outline:2px solid #217346;outline-offset:2px}
 body.mobile-view-only #copydrawinglink{display:inline-flex}
+#underlaybutton.fluent-command{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border:1px solid transparent;border-radius:4px;background:transparent;color:#242424;font-size:14px;font-weight:600;line-height:1;white-space:nowrap}
+#underlaybutton.fluent-command:hover{background:#f5f5f5;border-color:transparent;color:#242424}
+#underlaybutton.fluent-command:active,#underlaybutton.fluent-command[aria-expanded="true"]{background:#e8f3ec;border-color:transparent;color:#0e5c2f}
+#underlaybutton.fluent-command:focus-visible{outline:2px solid #217346;outline-offset:2px}
+#underlaypanel{position:fixed;z-index:20;display:flex;flex-direction:column;width:min(336px,calc(100vw - 16px));max-height:min(640px,calc(100vh - 72px));overflow:hidden;padding:12px;border:1px solid #edebe9;border-radius:4px;background:#fff;color:#242424;box-shadow:0 8px 16px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei","微软雅黑",sans-serif}
+#underlaypanel[hidden]{display:none!important}
+.underlay-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.underlay-head strong{font-size:16px;font-weight:600;line-height:22px}
+.underlay-head button{width:32px;height:32px;padding:0;border:0;border-radius:4px;background:transparent;color:#616161;font-size:18px;line-height:1}
+.underlay-head button:hover{background:#f5f5f5}
+.underlay-hint,.underlay-empty{margin:0 0 10px;color:#616161;font-size:12px;line-height:18px}
+#underlayadd{width:100%;height:32px;margin:0 0 8px;border:1px solid #217346;border-radius:4px;background:#217346;color:#fff;font-size:14px;font-weight:600}
+#underlayadd:hover{background:#185c37;border-color:#185c37;color:#fff}
+.underlay-row{margin:0 0 8px;padding:8px;border:1px solid #edebe9;border-radius:4px;background:#faf9f8}
+.underlay-row.is-selected{border-color:#217346;background:#f4faf6}
+.underlay-row input[type="text"],.underlay-row input[type="number"]{width:100%;height:28px;padding:0 8px;border:1px solid #d1d1d1;border-radius:4px;background:#fff;color:#242424;font-size:13px}
+.underlay-row input:focus{outline:1px solid #217346;border-color:#217346}
+.underlay-opacity{display:flex;align-items:center;gap:8px;margin:8px 0;color:#616161;font-size:12px}
+.underlay-opacity input[type="range"]{flex:1;min-width:0;accent-color:#217346}
+.underlay-opacity span{width:36px;text-align:right;font-variant-numeric:tabular-nums;color:#242424}
+#underlaylist{overflow:auto;min-height:0}
+.underlay-actions{display:flex;flex-wrap:wrap;gap:4px}
+.underlay-geom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.underlay-actions button,.underlay-geom label{height:28px}
+.underlay-actions button{padding:0 8px;border:1px solid transparent;border-radius:4px;background:transparent;color:#242424;font-size:12px}
+.underlay-actions button:hover:not(:disabled){background:#fff;border-color:#d1d1d1}
+.underlay-actions button:disabled{color:#bdbdbd;cursor:default}
+.underlay-actions .underlay-delete{color:#a4262c}
+.underlay-actions .underlay-delete:hover:not(:disabled){background:#fdf3f4;border-color:#f1bbbc}
+.underlay-geom label{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;height:auto;color:#616161;font-size:11px}
+.underlay-geom input{width:100%;min-width:0;height:28px}
