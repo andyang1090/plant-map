@@ -3,7 +3,7 @@ const EDITOR_SCRIPTS=[
   'app.js','editor.js','map.js','shapes.js','workshop-scope.js','wall-edit.js','multiselect.js',
   'view-options.js','floors.js','axis-spacing.js','workspace-options.js','axis-input.js','room-text.js',
   'axis-text.js','copy-defaults.js','escape-selection.js','delete-key.js','keyboard-motion.js',
-  'drawing-link.js','canvas-history.js','axis-length.js','fullscreen.js','workshop-route.js','project-home.js','workshop-order.js','mobile.js'
+  'drawing-link.js','canvas-history.js','axis-length.js','fullscreen.js','workshop-route.js','project-home.js','workshop-order.js','underlays.js','mobile.js'
 ];
 const PORTAL_ASSET_BASE=(document.currentScript?.src||'').replace(/[^/]+$/,'')||'dist/';
 let showProjectTrash=false,editingProjectId=null,editorBootPromise=null,selectedProjectId=null;
@@ -365,17 +365,21 @@ const projectImportInput=document.createElement('input');projectImportInput.type
 pq('#projectimport')?.addEventListener('click',()=>{if(!plantMobileViewOnly())projectImportInput.click()});
 projectImportInput.onchange=async()=>{
   const file=projectImportInput.files[0];if(!file)return;
+  let notice='导入失败：请选择有效的系统 JSON 图纸文件（不超过 5 MB）';
   try{
-    if(file.size>5000000)throw Error();
-    const diagram=JSON.parse(await file.text());
+    const text=await file.text();
+    if(typeof underlayImportTooLarge==='function'?underlayImportTooLarge(file.size,text):file.size>5000000)throw Error();
+    if(file.size>5000000)notice='导入失败：请选择有效的系统 JSON 图纸文件';
+    const diagram=JSON.parse(text);
     if(diagram.version!==1||!Array.isArray(diagram.items)||!diagram.plans||typeof diagram.plans!=='object'||!diagram.items.every(portalValidObject)||!Object.values(diagram.plans).every(a=>Array.isArray(a)&&a.every(portalValidObject))||!portalValidFloorData(diagram))throw Error();
     const library=loadProjectsLibrary()||projectLibrary,id=crypto.randomUUID(),now=new Date().toISOString();
     const base=file.name.replace(/\.json$/i,'').trim().slice(0,50)||'导入项目';let name=base,n=2;
     while(library.projects.some(p=>!p.deletedAt&&p.name===name))name=base+' ('+(n++)+')';
+    if(typeof absorbUnderlayFiles==='function')await absorbUnderlayFiles(diagram,id);
     localStorage.setItem(PROJECT_DIAGRAM_PREFIX+id,JSON.stringify(diagram));
     library.projects.push({id,name,createdAt:now,updatedAt:now});saveProjectsLibrary(library);
     showProjectTrash=false;selectedProjectId=id;if(pq('#projectsearch'))pq('#projectsearch').value='';syncSearchClear();renderProjectHome();portalToast('已导入为独立项目');
-  }catch{portalToast('导入失败：请选择有效的系统 JSON 图纸文件（不超过 5 MB）')}
+  }catch{portalToast(notice)}
   finally{projectImportInput.value=''}
 };
 window.returnToProjectPortal=function(){
