@@ -25,7 +25,7 @@ function persistProjectDiagram(diagram){
 for(const event of ['keydown','copy','paste'])window.addEventListener(event,e=>{
   if(!document.body?.classList.contains('project-home-open'))return;
   if(event==='keydown'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s')e.preventDefault();
-  if(event==='keydown'&&e.target.closest?.('#projecthome, #projectdialog'))return;
+  if(event==='keydown'&&e.target.closest?.('#projecthome, #projectdialog, #projectopendialog'))return;
   e.stopImmediatePropagation();
 },true);
 window.addEventListener('keydown',e=>{
