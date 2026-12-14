@@ -6,7 +6,7 @@ const EDITOR_SCRIPTS=[
   'drawing-link.js','canvas-history.js','axis-length.js','fullscreen.js','workshop-route.js','project-home.js','workshop-order.js','underlays.js','mobile.js'
 ];
 const PORTAL_ASSET_BASE=(document.currentScript?.src||'').replace(/[^/]+$/,'')||'dist/';
-let showProjectTrash=false,editingProjectId=null,editorBootPromise=null,selectedProjectId=null;
+let showProjectTrash=false,editingProjectId=null,editorBootPromise=null,selectedProjectId=null,openSession=0,openBusy=false,pickerOpen=false,openCloseReason='';
 // mobile-view-only: same <960px / coarse-pointer check as the phone layout.
 function plantMobileViewOnly(){
   return window.matchMedia('(max-width: 960px)').matches||window.matchMedia('(pointer: coarse)').matches;
@@ -14,6 +14,7 @@ function plantMobileViewOnly(){
 window.plantMobileViewOnly=plantMobileViewOnly;
 function syncPlantMobileView(){
   document.body.classList.toggle('mobile-view-only',plantMobileViewOnly());
+  if(plantMobileViewOnly())closeProjectOpenDialog(false);
   if(document.body.classList.contains('project-home-open')&&typeof renderProjectHome==='function')renderProjectHome();
 }
 syncPlantMobileView();
@@ -348,7 +349,7 @@ pq('#officenav')?.addEventListener('click',e=>{if(window.matchMedia('(max-width:
 window.matchMedia('(max-width: 960px)').addEventListener('change',e=>{if(!e.matches)setHomeNav(false)});
 setHomeNav(false);
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||!document.body.classList.contains('project-home-open')||pq('#projectdialog')?.open)return;
+  if(e.key!=='Escape'||!document.body.classList.contains('project-home-open')||pq('#projectdialog')?.open||pq('#projectopendialog')?.open)return;
   if(pq('#officenav')?.classList.contains('is-open')){setHomeNav(false);return}
   const active=document.activeElement;
   if(active?.id==='projectsearch'){
@@ -361,27 +362,176 @@ document.addEventListener('keydown',e=>{
   selectedProjectId=null;
   renderProjectHome();
 });
-const projectImportInput=document.createElement('input');projectImportInput.type='file';projectImportInput.accept='.json,application/json';projectImportInput.hidden=true;document.body.append(projectImportInput);
-pq('#projectimport')?.addEventListener('click',()=>{if(!plantMobileViewOnly())projectImportInput.click()});
-projectImportInput.onchange=async()=>{
-  const file=projectImportInput.files[0];if(!file)return;
-  let notice='导入失败：请选择有效的系统 JSON 图纸文件（不超过 5 MB）';
+// Opening a drawing stays on the homepage and creates a separate project.
+// The dialog keeps one stable size; status text swaps inside the drop area.
+function projectFileLabel(file){
+  const name=String(file?.name||'该文件').trim()||'该文件';
+  return name.length>36?name.slice(0,35)+'…':name;
+}
+function resetProjectDrop(){
+  const drop=pq('#projectdrop'),title=pq('#projectdroptitle'),text=pq('#projectdroptext');
+  if(title)title.textContent='将 JSON 图纸拖到此处';
+  if(text){text.textContent='或点击此区域选择文件';text.removeAttribute('role')}
+  drop?.classList.remove('is-error','is-info','is-busy','is-dragover');
+  if(drop)drop.setAttribute('aria-busy','false');
+}
+function setProjectOpenBusy(on){
+  const drop=pq('#projectdrop'),choose=pq('#chooseprojectfile');
+  if(drop)drop.setAttribute('aria-busy',on?'true':'false');
+  if(choose){choose.disabled=!!on;choose.textContent=on?'正在打开…':'选择文件'}
+}
+function showProjectOpenMessage(message,kind){
+  const drop=pq('#projectdrop'),title=pq('#projectdroptitle'),text=pq('#projectdroptext');
+  if(title)title.textContent='将 JSON 图纸拖到此处';
+  if(text){text.textContent=message;text.setAttribute('role',kind==='error'?'alert':'status')}
+  drop?.classList.remove('is-error','is-info','is-busy','is-dragover');
+  drop?.classList.add(kind==='error'?'is-error':'is-info');
+}
+function closeProjectOpenDialog(announce){
+  const dialog=pq('#projectopendialog');
+  openSession++;openBusy=false;pickerOpen=false;setProjectOpenBusy(false);resetProjectDrop();
+  const input=pq('#projectfile');if(input)input.value='';
+  if(!dialog?.open)return;
+  openCloseReason=announce?'cancel':'quiet';
+  dialog.close();
+}
+function onProjectOpenClosed(){
+  const reason=openCloseReason;openCloseReason='';
+  setProjectOpenBusy(false);resetProjectDrop();
+  if(reason==='cancel')portalToast('已取消打开文件');
+  if(reason==='done'){const card=document.querySelector('#projectcards .projectcard.is-selected');if(card){card.focus();return}}
+  if(reason&&!plantMobileViewOnly())pq('#projectimport')?.focus();
+}
+function openProjectFileDialog(){
+  if(plantMobileViewOnly()||pq('#projectdialog')?.open)return;
+  const dialog=pq('#projectopendialog');if(!dialog||dialog.open){pq('#projectdrop')?.focus();return}
+  resetProjectDrop();pickerOpen=false;openBusy=false;setProjectOpenBusy(false);
+  const input=pq('#projectfile');if(input)input.value='';
+  dialog.showModal();pq('#projectdrop')?.focus();
+}
+function openProjectPicker(){
+  if(openBusy||pickerOpen||plantMobileViewOnly()||!pq('#projectopendialog')?.open)return;
+  const input=pq('#projectfile');if(!input)return;
+  input.value='';pickerOpen=true;input.click();
+}
+async function inspectProjectFile(file){
+  const label=projectFileLabel(file);
+  if(!file)return{ok:false,message:'没有读到文件，请重新选择。'};
+  if(file.size===0)return{ok:false,message:'「'+label+'」是空文件，无法打开。'};
+  // A marker satisfies the plain-file check, so only the 80 MB cap rejects before reading.
+  if(typeof underlayImportTooLarge==='function'){if(underlayImportTooLarge(file.size,'"underlayFiles"'))return{ok:false,message:'「'+label+'」超过 80 MB，无法打开。'}}
+  else if(file.size>5000000)return{ok:false,message:'「'+label+'」超过 5 MB。含底图的图纸最大 80 MB。'};
+  let text;
+  try{text=await file.text()}catch{return{ok:false,message:'无法读取「'+label+'」，请重新选择。'}}
+  if(typeof underlayImportTooLarge==='function'?underlayImportTooLarge(file.size,text):file.size>5000000)return{ok:false,message:'「'+label+'」超过 5 MB。含底图的图纸最大 80 MB。'};
+  let diagram;
+  try{diagram=JSON.parse(String(text).replace(/^\uFEFF/,''))}catch{return{ok:false,message:'「'+label+'」不是有效的 JSON。'}}
+  if(!diagram||diagram.version!==1||!Array.isArray(diagram.items)||!diagram.plans||typeof diagram.plans!=='object'||!diagram.items.every(portalValidObject)||!Object.values(diagram.plans).every(a=>Array.isArray(a)&&a.every(portalValidObject))||!portalValidFloorData(diagram))return{ok:false,message:'「'+label+'」不是系统导出的图纸文件。'};
+  return{ok:true,diagram};
+}
+function projectStorageQuota(err){return !!err&&(err.name==='QuotaExceededError'||err.name==='NS_ERROR_DOM_QUOTA_REACHED'||err.code===22||err.code===1014)}
+async function commitProjectFile(file,diagram,token){
+  const library=loadProjectsLibrary()||projectLibrary,id=crypto.randomUUID(),now=new Date().toISOString();
+  const base=file.name.replace(/\.json$/i,'').trim().slice(0,50)||'导入项目';let name=base,n=2;
+  while(library.projects.some(p=>!p.deletedAt&&p.name===name))name=base+' ('+(n++)+')';
   try{
-    const text=await file.text();
-    if(typeof underlayImportTooLarge==='function'?underlayImportTooLarge(file.size,text):file.size>5000000)throw Error();
-    if(file.size>5000000)notice='导入失败：请选择有效的系统 JSON 图纸文件';
-    const diagram=JSON.parse(text);
-    if(diagram.version!==1||!Array.isArray(diagram.items)||!diagram.plans||typeof diagram.plans!=='object'||!diagram.items.every(portalValidObject)||!Object.values(diagram.plans).every(a=>Array.isArray(a)&&a.every(portalValidObject))||!portalValidFloorData(diagram))throw Error();
-    const library=loadProjectsLibrary()||projectLibrary,id=crypto.randomUUID(),now=new Date().toISOString();
-    const base=file.name.replace(/\.json$/i,'').trim().slice(0,50)||'导入项目';let name=base,n=2;
-    while(library.projects.some(p=>!p.deletedAt&&p.name===name))name=base+' ('+(n++)+')';
     if(typeof absorbUnderlayFiles==='function')await absorbUnderlayFiles(diagram,id);
+    if(token!==openSession)return{ok:false,aborted:true};
     localStorage.setItem(PROJECT_DIAGRAM_PREFIX+id,JSON.stringify(diagram));
-    library.projects.push({id,name,createdAt:now,updatedAt:now});saveProjectsLibrary(library);
-    showProjectTrash=false;selectedProjectId=id;if(pq('#projectsearch'))pq('#projectsearch').value='';syncSearchClear();renderProjectHome();portalToast('已导入为独立项目');
-  }catch{portalToast(notice)}
-  finally{projectImportInput.value=''}
-};
+    library.projects.push({id,name,createdAt:now,updatedAt:now});
+    saveProjectsLibrary(library);
+  }catch(err){
+    try{localStorage.removeItem(PROJECT_DIAGRAM_PREFIX+id)}catch{}
+    const idx=library.projects.findIndex(p=>p.id===id);if(idx>=0)library.projects.splice(idx,1);
+    if(library===projectLibrary){try{saveProjectsLibrary(library)}catch{}}
+    return{ok:false,message:projectStorageQuota(err)?'浏览器存储空间不足，请先删除一些项目或导出备份。':'无法保存项目，请重试。'};
+  }
+  showProjectTrash=false;selectedProjectId=id;if(pq('#projectsearch'))pq('#projectsearch').value='';syncSearchClear();renderProjectHome();
+  return{ok:true};
+}
+async function importProjectFile(file){
+  if(openBusy||!file)return;
+  const token=++openSession;openBusy=true;setProjectOpenBusy(true);
+  const label=projectFileLabel(file),title=pq('#projectdroptitle'),text=pq('#projectdroptext'),drop=pq('#projectdrop');
+  if(title)title.textContent=label;
+  if(text)text.textContent='正在检查文件…';
+  drop?.classList.remove('is-error','is-info','is-dragover');drop?.classList.add('is-busy');
+  try{
+    await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+    const verdict=await inspectProjectFile(file);
+    if(token!==openSession)return;
+    if(!verdict.ok){showProjectOpenMessage(verdict.message,'error');return}
+    const saved=await commitProjectFile(file,verdict.diagram,token);
+    if(token!==openSession||saved.aborted)return;
+    if(!saved.ok){showProjectOpenMessage(saved.message,'error');return}
+    openCloseReason='done';
+    const dialog=pq('#projectopendialog');if(dialog?.open)dialog.close();
+    portalToast('已导入为独立项目');
+  }catch{
+    if(token!==openSession)return;
+    showProjectOpenMessage('无法打开该文件，请重试。','error');
+  }finally{
+    if(token===openSession){openBusy=false;setProjectOpenBusy(false);const input=pq('#projectfile');if(input)input.value=''}
+  }
+}
+pq('#projectimport')?.addEventListener('click',()=>openProjectFileDialog());
+pq('#chooseprojectfile')?.addEventListener('click',()=>openProjectPicker());
+pq('#projectdrop')?.addEventListener('click',()=>openProjectPicker());
+pq('#projectdrop')?.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  e.preventDefault();openProjectPicker();
+});
+for(const id of ['closeprojectopen','cancelprojectopen'])document.getElementById(id)?.addEventListener('click',()=>closeProjectOpenDialog(true));
+pq('#projectopendialog')?.addEventListener('cancel',()=>{
+  openSession++;openBusy=false;pickerOpen=false;setProjectOpenBusy(false);
+  const input=pq('#projectfile');if(input)input.value='';
+  openCloseReason='cancel';
+});
+pq('#projectopendialog')?.addEventListener('close',onProjectOpenClosed);
+pq('#projectfile')?.addEventListener('cancel',()=>{
+  pickerOpen=false;if(openBusy)return;
+  const input=pq('#projectfile');if(input)input.value='';
+  showProjectOpenMessage('已取消选择，请重新拖放或点击选择。','info');
+  pq('#projectdrop')?.focus();
+});
+pq('#projectfile')?.addEventListener('change',()=>{
+  pickerOpen=false;
+  const input=pq('#projectfile'),file=input?.files?.[0];
+  if(!file){if(!openBusy)showProjectOpenMessage('已取消选择，请重新拖放或点击选择。','info');return}
+  importProjectFile(file);
+});
+window.addEventListener('focus',()=>{
+  if(!pickerOpen)return;
+  setTimeout(()=>{
+    if(!pickerOpen||openBusy){pickerOpen=false;return}
+    pickerOpen=false;
+    const input=pq('#projectfile');
+    if(input?.files?.[0]||!pq('#projectopendialog')?.open)return;
+    showProjectOpenMessage('已取消选择，请重新拖放或点击选择。','info');
+    pq('#projectdrop')?.focus();
+  },500);
+});
+pq('#projectopendialog')?.addEventListener('dragover',e=>{e.preventDefault()});
+pq('#projectopendialog')?.addEventListener('drop',e=>{e.preventDefault()});
+const projectDrop=pq('#projectdrop');
+projectDrop?.addEventListener('dragenter',e=>{e.preventDefault();if(!openBusy)projectDrop.classList.add('is-dragover')});
+projectDrop?.addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';if(!openBusy)projectDrop.classList.add('is-dragover')});
+projectDrop?.addEventListener('dragleave',e=>{if(projectDrop.contains(e.relatedTarget))return;projectDrop.classList.remove('is-dragover')});
+projectDrop?.addEventListener('drop',e=>{
+  e.preventDefault();e.stopPropagation();projectDrop.classList.remove('is-dragover');
+  if(openBusy)return;
+  const files=[...(e.dataTransfer?.files||[])];
+  if(!files.length){showProjectOpenMessage('没有读到文件，请重新选择。','error');return}
+  if(files.length>1){showProjectOpenMessage('一次只能打开一个 JSON 文件。','error');return}
+  importProjectFile(files[0]);
+});
+window.addEventListener('dragover',e=>{if(pq('#projectopendialog')?.open)e.preventDefault()});
+window.addEventListener('drop',e=>{
+  if(!pq('#projectopendialog')?.open)return;
+  e.preventDefault();
+  if(projectDrop?.contains(e.target))return;
+  if(!openBusy)showProjectOpenMessage('请把文件拖到虚线区域里。','info');
+});
 window.returnToProjectPortal=function(){
   try{if(typeof flushSave==='function')flushSave()}catch{}
   sessionStorage.setItem('plant-atlas-project-mode','home');

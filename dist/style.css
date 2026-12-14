@@ -40,7 +40,7 @@ a.download-project{display:inline-block;cursor:pointer;border:1px solid #1f7457;
 a.download-project:hover{background:#185c37;border-color:#185c37;color:#fff}
 
 /* Fluent command surface for the project home. Scoped so the editor chrome stays as it is. */
-#projecthome,#projectdialog{font-family:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI","Microsoft YaHei","微软雅黑","WenQuanYi Micro Hei",sans-serif;color:#242424}
+#projecthome,#projectdialog,#projectopendialog{font-family:"Segoe UI Variable Text","Segoe UI Variable","Segoe UI","Microsoft YaHei","微软雅黑","WenQuanYi Micro Hei",sans-serif;color:#242424}
 #projecthome{background:#faf9f8}
 .office-nav{width:228px;background:#f5f5f5;border-right:1px solid #edebe9;padding:12px 12px 16px}
 .office-brand{display:flex;align-items:center;gap:10px;height:48px;margin:0 0 8px;padding:0 8px;font-size:16px;font-weight:600;line-height:22px;color:#242424}
@@ -148,6 +148,41 @@ a.download-project:active{background:#134a2c;border-color:#134a2c;color:#fff}
 #saveprojectname:active{border-color:#134a2c;background:#134a2c}
 #projectdialog button:focus-visible,#projectname:focus-visible{outline:2px solid #217346;outline-offset:2px}
 #projectname:focus-visible{outline:none}
+#projectopendialog{width:min(480px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 48px));padding:0;overflow:auto;border:1px solid #d1d1d1;border-radius:8px;color:#242424;box-shadow:0 8px 16px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12)}
+#projectopendialog::backdrop{background:rgba(0,0,0,.4);backdrop-filter:none}
+#projectopendialog .project-open-body{display:flex;flex-direction:column;padding:20px 24px 24px}
+#projectopendialog .dialoghead{align-items:center;margin-bottom:12px}
+#projectopendialog .dialoghead h2{margin:0;font-size:20px;font-weight:600;line-height:28px;color:#242424}
+#projectopendialog .dialogclose{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-right:-8px;padding:0;border:0;border-radius:4px;background:transparent;color:#616161;font-size:20px;line-height:1}
+#projectopendialog .dialogclose:hover{background:#f5f5f5;border-color:transparent;color:#242424}
+#projectopendialog .dialogclose:active{background:#e0e0e0;border-color:transparent}
+#projectopendialog .dialogclose:focus-visible{outline:2px solid #217346;outline-offset:2px}
+#projectopenhint,#projectopendialog .project-open-limit{margin:0;color:#616161;font-size:14px;line-height:20px}
+#projectopendialog .project-open-limit{margin-top:4px;font-size:12px;line-height:16px}
+.project-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:188px;margin-top:16px;padding:16px;border:1px dashed #c8c6c4;border-radius:4px;background:#faf9f8;color:#242424;text-align:center;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+.project-drop svg{width:32px;height:32px;flex-shrink:0;color:#217346}
+.project-drop strong{max-width:100%;min-width:0;overflow:hidden;font-size:14px;font-weight:600;line-height:20px;color:#242424;text-overflow:ellipsis;white-space:nowrap}
+.project-drop span{display:-webkit-box;width:100%;max-width:100%;min-height:48px;overflow:hidden;color:#616161;font-size:12px;line-height:16px;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.project-drop:hover{border-color:#217346;background:#fff}
+.project-drop:active{background:#f5f5f5}
+.project-drop:focus-visible{outline:2px solid #217346;outline-offset:2px}
+.project-drop.is-dragover{border-style:solid;border-color:#217346;background:#e8f3ec}
+.project-drop.is-busy{border-style:solid;border-color:#217346;background:#f5fbf7;cursor:progress}
+.project-drop.is-error{border-style:solid;border-color:#a4262c;background:#fdf6f6}
+.project-drop.is-error span{color:#a4262c}
+.project-drop.is-info{border-style:solid;border-color:#d1d1d1;background:#f5f5f5}
+.project-drop.is-info span{color:#242424}
+#projectopendialog .dialogactions{margin-top:20px;gap:8px}
+#projectopendialog .dialogactions button{height:32px;min-width:96px;padding:0 16px;border-radius:4px;font-size:14px;font-weight:600}
+#cancelprojectopen{border:1px solid #d1d1d1;background:#fff;color:#242424}
+#cancelprojectopen:hover{background:#f5f5f5;border-color:#d1d1d1;color:#242424}
+#cancelprojectopen:active{background:#e0e0e0;border-color:#d1d1d1}
+#chooseprojectfile{border:1px solid #217346;background:#217346;color:#fff}
+#chooseprojectfile:hover{border-color:#185c37;background:#185c37;color:#fff}
+#chooseprojectfile:active{border-color:#134a2c;background:#134a2c;color:#fff}
+#chooseprojectfile:disabled{border-color:#f0f0f0;background:#f0f0f0;color:#bdbdbd;cursor:default}
+#projectopendialog button:focus-visible{outline:2px solid #217346;outline-offset:2px}
+#projectfile{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0}
 body.project-home-open #toast{z-index:300;left:50%;transform:translateX(-50%);border:1px solid #d1d1d1;border-left:4px solid #217346;border-radius:4px;background:#fff;color:#242424;box-shadow:0 8px 16px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);font-size:14px;line-height:20px}
 @media(max-width:1100px){
   .office-nav{width:196px}
@@ -270,7 +305,7 @@ body.project-home-open #toast{z-index:300;left:50%;transform:translateX(-50%);bo
   #editor-root .wallnode button{min-width:44px;min-height:44px}
   #editor-root footer{gap:8px;padding:8px 10px;font-size:12px}
   #editor-root footer span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #axisdialog,#floordialog,#roomdefaults,#projectdialog{max-height:calc(100dvh - 24px);overflow:auto}
+  #axisdialog,#floordialog,#roomdefaults,#projectdialog,#projectopendialog{max-height:calc(100dvh - 24px);overflow:auto}
   #editor-root:fullscreen .nav{display:flex}
   #editor-root:fullscreen .mobile-chrome,#editor-root:fullscreen .touchdock:not([hidden]){display:flex}
   #editor-root:fullscreen .heading{display:none}

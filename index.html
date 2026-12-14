@@ -83,6 +83,27 @@
   </form>
 </dialog>
 
+<dialog id="projectopendialog" aria-labelledby="projectopendialogtitle">
+  <div class="project-open-body">
+    <div class="dialoghead">
+      <h2 id="projectopendialogtitle">打开文件</h2>
+      <button type="button" id="closeprojectopen" class="dialogclose" aria-label="关闭打开文件">×</button>
+    </div>
+    <p id="projectopenhint">选择系统导出的 JSON 图纸。导入后成为独立项目，不会覆盖已有项目。</p>
+    <p class="project-open-limit">普通图纸不超过 5 MB，含底图的图纸不超过 80 MB。</p>
+    <div id="projectdrop" class="project-drop" tabindex="0" role="button" aria-describedby="projectopenhint projectdroptext">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4.5h10.2L24 10.2V27.5H8v-23z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M18.2 4.5V10.2H24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 17.5h8M12 21.5h8M12 25.5h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <strong id="projectdroptitle">将 JSON 图纸拖到此处</strong>
+      <span id="projectdroptext">或点击此区域选择文件</span>
+    </div>
+    <div class="dialogactions">
+      <button type="button" id="cancelprojectopen">取消</button>
+      <button type="button" id="chooseprojectfile">选择文件</button>
+    </div>
+  </div>
+  <input id="projectfile" type="file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+</dialog>
+
 <div id="editorloading" hidden style="position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#faf9f8ee;color:#185c37;font:15px 'Segoe UI','Microsoft Yahei',sans-serif">正在加载编辑器…</div>
 
 <div id="editor-root" hidden>
