@@ -193,7 +193,7 @@ function projectSummary(project){
     const diagram=JSON.parse(localStorage.getItem(PROJECT_DIAGRAM_PREFIX+project.id));
     const workshops=(diagram?.items||[]).filter(o=>o.type==='workshop').length;
     const all=[...(diagram?.items||[]),...Object.values(diagram?.plans||{}).flat()];
-    return `${workshops} 个车间 · ${all.filter(o=>o.type==='room'||o.type==='cabinet').length} 个机房`;
+    return `${workshops} 个车间 · ${all.filter(o=>o.type==='room').length} 个机房 · ${all.filter(o=>o.type==='cabinet').length} 台机柜`;
   }catch{return '图纸暂不可读取'}
 }
 function currentHomeProjects(){
