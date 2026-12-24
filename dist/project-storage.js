@@ -14,11 +14,41 @@ if(!projectLibrary){
   try{const old=localStorage.getItem('plant-atlas-v1');if(old)localStorage.setItem(PROJECT_DIAGRAM_PREFIX+id,old);saveProjectsLibrary(projectLibrary)}catch{}
 }
 const currentProjectId=projectLibrary.projects.some(p=>p.id===projectLibrary.activeId)?projectLibrary.activeId:projectLibrary.projects[0].id;
-function readProjectDiagram(){return localStorage.getItem(PROJECT_DIAGRAM_PREFIX+currentProjectId)||(legacyProjectFallback?localStorage.getItem('plant-atlas-v1'):null)}
+// Track the exact stored revision, not the active project in another tab.
+const currentDiagramKey=PROJECT_DIAGRAM_PREFIX+currentProjectId;
+let diagramBaseline=null,diagramBaselineReady=false;
+function readProjectDiagram(){
+  const raw=localStorage.getItem(currentDiagramKey);
+  diagramBaseline=raw;diagramBaselineReady=true;
+  return raw||(legacyProjectFallback?localStorage.getItem('plant-atlas-v1'):null);
+}
+function projectStorageError(message,code){
+  const err=new Error(message);err.code=code;return err;
+}
 function persistProjectDiagram(diagram){
-  localStorage.setItem(PROJECT_DIAGRAM_PREFIX+currentProjectId,JSON.stringify(diagram));
-  const library=loadProjectsLibrary()||projectLibrary,project=library.projects.find(p=>p.id===currentProjectId);
-  if(project)project.updatedAt=new Date().toISOString();saveProjectsLibrary(library);
+  if(!diagramBaselineReady)throw projectStorageError('尚未读取项目','NOT_LOADED');
+  const library=loadProjectsLibrary()||projectLibrary;
+  const project=library.projects.find(p=>p.id===currentProjectId);
+  if(!project||project.deletedAt)throw projectStorageError('项目已移入回收站，请导出备份','PROJECT_DELETED');
+  const raw=localStorage.getItem(currentDiagramKey);
+  const payload=JSON.stringify(diagram);
+  if(raw!==diagramBaseline){
+    if(raw===payload){diagramBaseline=raw;return;}
+    throw projectStorageError('其他窗口已修改此项目，请导出当前图纸后重新打开','REVISION_CONFLICT');
+  }
+  if(raw!==null){
+    try{const existing=JSON.parse(raw);if(!existing||existing.version!==1||!Array.isArray(existing.items)||!existing.plans||typeof existing.plans!=='object'||Array.isArray(existing.plans))throw Error();}
+    catch{throw projectStorageError('原始图纸损坏，已阻止覆盖，请导出当前图纸','CORRUPT_SOURCE');}
+  }
+  if(raw===payload)return;
+  localStorage.setItem(currentDiagramKey,payload);
+  diagramBaseline=payload;
+  // A metadata failure must not be reported as loss of an already saved drawing.
+  try{
+    const latest=loadProjectsLibrary()||library;
+    const current=latest.projects.find(p=>p.id===currentProjectId);
+    if(current&&!current.deletedAt){current.updatedAt=new Date().toISOString();saveProjectsLibrary(latest);}
+  }catch(err){console.warn('Project metadata update failed',err);}
 }
 // The home screen must not send editing shortcuts to the hidden canvas.
 // Keys aimed at the portal itself still propagate so the command bar can handle them.

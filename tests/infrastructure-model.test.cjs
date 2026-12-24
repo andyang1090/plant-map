@@ -1,0 +1,20 @@
+// Run with: node tests/infrastructure-model.test.cjs
+const assert = require('node:assert/strict');
+require('../dist/infrastructure-model.js');
+const M=globalThis.PlantInfrastructure;
+const object=(type,id,x=0,y=0,w=10,h=10)=>({type,id,name:id,x,y,w,h});
+const d={items:[object('workshop','W')],plans:{W:[object('room','R',0,0,100,100),object('cabinet','A'),object('cabinet','B',20,20),object('cabinet','C',30,30)]}};
+const [a,b,c]=['A','B','C'].map(id=>M.key('W',id));
+assert.equal(M.inventory(d).length,5);
+assert.equal(M.inventory(d).find(v=>v.key===a).location,'W / 1F / R');
+d.infrastructure={version:1,links:[{id:'1',name:'L1',a,b},{id:'2',name:'L2',a:b,b:c}]};
+let g=M.analyze(d);
+assert.equal(g.valid.length,2);
+assert.equal(M.reachable(g.valid,a,null).size,3);
+assert.equal(M.reachable(g.valid,a,'1').size,1);
+d.infrastructure.links.push({id:'3',name:'L3',a,b:c});
+g=M.analyze(d);
+assert.equal(M.reachable(g.valid,a,'1').size,3);
+d.plans.W=d.plans.W.filter(o=>o.id!=='C');
+assert.equal(M.analyze(d).invalid.length,2);
+console.log('Infrastructure model checks passed');

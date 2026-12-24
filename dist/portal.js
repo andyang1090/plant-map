@@ -3,7 +3,8 @@ const EDITOR_SCRIPTS=[
   'app.js','editor.js','map.js','shapes.js','workshop-scope.js','wall-edit.js','multiselect.js',
   'view-options.js','floors.js','axis-spacing.js','workspace-options.js','axis-input.js','room-text.js',
   'axis-text.js','copy-defaults.js','escape-selection.js','delete-key.js','keyboard-motion.js',
-  'drawing-link.js','canvas-history.js','axis-length.js','fullscreen.js','workshop-route.js','project-home.js','workshop-order.js','underlays.js','mobile.js'
+  'drawing-link.js','canvas-history.js','axis-length.js','fullscreen.js','workshop-route.js','project-home.js','workshop-order.js','underlays.js','mobile.js',
+  'infrastructure-model.js','infrastructure-ui.js'
 ];
 const PORTAL_ASSET_BASE=(document.currentScript?.src||'').replace(/[^/]+$/,'')||'dist/';
 let showProjectTrash=false,editingProjectId=null,editorBootPromise=null,selectedProjectId=null,openSession=0,openBusy=false,pickerOpen=false,openCloseReason='';
@@ -193,7 +194,7 @@ function projectSummary(project){
     const diagram=JSON.parse(localStorage.getItem(PROJECT_DIAGRAM_PREFIX+project.id));
     const workshops=(diagram?.items||[]).filter(o=>o.type==='workshop').length;
     const all=[...(diagram?.items||[]),...Object.values(diagram?.plans||{}).flat()];
-    return `${workshops} 个车间 · ${all.filter(o=>o.type==='room'||o.type==='cabinet').length} 个机房`;
+    return `${workshops} 个车间 · ${all.filter(o=>o.type==='room').length} 个机房 · ${all.filter(o=>o.type==='cabinet').length} 台机柜`;
   }catch{return '图纸暂不可读取'}
 }
 function currentHomeProjects(){
